@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Assessment Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chosen Palette: Calm Harmony (Warm neutrals, muted green, terracotta) -->
+    <!-- Application Structure Plan: A multi-step wizard SPA. User flows sequentially: Home (Select Type) -> User Info (Collect Data) -> Questions (Assessment) -> Results (Display Score & Recs) -> Admin (Manage Data). This structure directly implements the user flow described in the source material, providing a clear, task-oriented path for the user. Navigation is handled by showing/hiding full-screen divs. -->
+    <!-- Visualization & Content Choices: Source: User flow requirements. Goal: User assessment & admin data export. Method: HTML forms, JS logic, HTML tables. Interaction: User selects type, fills form, answers questions. Admin can view a table of submissions and download a CSV. Justification: This is a functional app. The UI components (buttons, forms, radio groups, table) are the most direct way to implement the required functionality. Results page will display score (Inform) and recommendations (Inform/Organize). Admin table organizes all submissions. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .radio-label {
+            transition: all 0.2s ease-in-out;
+        }
+        .radio-label:hover {
+            background-color: #f7f3f0;
+        }
+        input[type="radio"]:checked + .radio-label {
+            border-color: #a56d56;
+            background-color: #fdfaf7;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-[#F9F6F3] text-[#3D352E] min-h-screen flex items-center justify-center p-4">
+
+    <main class="w-full max-w-4xl mx-auto">
+        
+        <!-- Page 1: Home -->
+        <section id="page-home" class="page active">
+            <div class="bg-white p-8 md:p-12 rounded-2xl shadow-lg transition-all max-w-2xl mx-auto">
+                <h1 class="text-3xl md:text-4xl font-bold text-center text-[#a56d56]">Business Health Check</h1>
+                <p class="text-center text-lg text-gray-600 mt-4 mb-10">Select your current business stage to begin the assessment.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <button onclick="selectUserType('startup')" class="w-full text-left p-6 bg-[#FDFBF9] border border-gray-200 rounded-xl shadow-sm hover:shadow-md hover:border-[#a56d56] transition-all duration-300 group">
+                        <span class="text-4xl mb-3 block">🚀</span>
+                        <h2 class="text-xl font-bold text-[#3D352E] mb-1">Startup</h2>
+                        <p class="text-gray-500">Just starting out, focusing on validation and growth.</p>
+                    </button>
+                    <button onclick="selectUserType('loss_making')" class="w-full text-left p-6 bg-[#FDFBF9] border border-gray-200 rounded-xl shadow-sm hover:shadow-md hover:border-[#a56d56] transition-all duration-300 group">
+                        <span class="text-4xl mb-3 block">📉</span>
+                        <h2 class="text-xl font-bold text-[#3D352E] mb-1">Loss-Making</h2>
+                        <p class="text-gray-500">Facing challenges with revenue covering expenses.</p>
+                    </button>
+                    <button onclick="selectUserType('low_profit')" class="w-full text-left p-6 bg-[#FDFBF9] border border-gray-200 rounded-xl shadow-sm hover:shadow-md hover:border-[#a56d56] transition-all duration-300 group">
+                        <span class="text-4xl mb-3 block">⚖️</span>
+                        <h2 class="text-xl font-bold text-[#3D352E] mb-1">Low-Profit</h2>
+                        <p class="text-gray-500">Breaking even or making minimal profit.</p>
+                    </button>
+                    <button onclick="selectUserType('high_profit')" class="w-full text-left p-6 bg-[#FDFBF9] border border-gray-200 rounded-xl shadow-sm hover:shadow-md hover:border-[#a56d56] transition-all duration-300 group">
+                        <span class="text-4xl mb-3 block">💰</span>
+                        <h2 class="text-xl font-bold text-[#3D352E] mb-1">High-Profit</h2>
+                        <p class="text-gray-500">Stable, profitable, and looking to scale.</p>
+                    </button>
+                </div>
+            </div>
+            <footer class="text-center mt-6">
+                <a href="#" onclick="event.preventDefault(); showAdminPage()" class="text-sm text-gray-400 hover:text-gray-600 transition-all">Admin Panel</a>
+            </footer>
+        </section>
+
+        <!-- Page 2: User Info -->
+        <section id="page-user-info" class="page">
+            <div class="bg-white p-8 md:p-12 rounded-2xl shadow-lg transition-all max-w-2xl mx-auto">
+                <h1 class="text-3xl font-bold text-[#a56d56] mb-2">Tell Us About Yourself</h1>
+                <p class="text-lg text-gray-600 mb-8">This information will be shown on your final report.</p>
+                <form id="user-info-form" class="space-y-6">
+                    <div>
+                        <label for="user-name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                        <input type="text" id="user-name" name="user-name" required class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#a56d56] focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="user-email" class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                        <input type="email" id="user-email" name="user-email" required class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#a56d56] focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="company-name" class="block text-sm font-medium text-gray-700 mb-1">Company Name (Optional)</label>
+                        <input type="text" id="company-name" name="company-name" class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#a56d56] focus:border-transparent">
+                    </div>
+                    <div class="flex justify-between items-center pt-4">
+                        <button type="button" onclick="showPage('page-home')" class="text-gray-600 hover:text-gray-900 transition-all">← Back</button>
+                        <button type="submit" class="px-8 py-3 bg-[#a56d56] text-white font-bold rounded-lg shadow-md hover:bg-[#945e4a] transition-all">Start Assessment</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Page 3: Questions -->
+        <section id="page-questions" class="page">
+            <div class="bg-white p-8 md:p-12 rounded-2xl shadow-lg transition-all max-w-2xl mx-auto">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h1 class="text-3xl font-bold text-[#a56d56] mb-2">Assessment</h1>
+                        <p class="text-lg text-gray-600">Answer based on your current business situation.</p>
+                    </div>
+                    <div id="question-counter" class="text-lg font-medium text-[#a56d56]">1 / 5</div>
+                </div>
+                <form id="questions-form" class="space-y-8">
+                    <div id="questions-container">
+                        <!-- Questions will be injected here -->
+                    </div>
+                    <div class="flex justify-between items-center pt-4">
+                        <button type="button" onclick="showPage('page-user-info')" class="text-gray-600 hover:text-gray-900 transition-all">← Back</button>
+                        <button type="submit" class="px-8 py-3 bg-[#a56d56] text-white font-bold rounded-lg shadow-md hover:bg-[#945e4a] transition-all">View Results</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Page 4: Results -->
+        <section id="page-results" class="page">
+            <div class="bg-white p-8 md:p-12 rounded-2xl shadow-lg transition-all max-w-2xl mx-auto">
+                <h1 class="text-3xl font-bold text-[#a56d56] mb-6">Your Report</h1>
+                
+                <div class="bg-[#FDFBF9] border border-gray-200 p-6 rounded-lg mb-8">
+                    <h2 class="text-xl font-bold text-[#3D352E] mb-4">Assessment For:</h2>
+                    <div class="space-y-2 text-gray-700">
+                        <p><strong>Name:</strong> <span id="result-user-name"></span></p>
+                        <p><strong>Email:</strong> <span id="result-user-email"></span></p>
+                        <p><strong>Company:</strong> <span id="result-company-name"></span></p>
+                        <p><strong>Type:</strong> <span id="result-user-type" class="capitalize"></span></p>
+                    </div>
+                </div>
+
+                <div class="text-center mb-8">
+                    <p class="text-lg text-gray-600 mb-2">Your Score</p>
+                    <div id="result-score-circle" class="w-40 h-40 rounded-full flex items-center justify-center text-5xl font-bold mx-auto mb-4">
+                        <span id="result-score"></span><span class="text-3xl text-gray-500">/50</span>
+                    </div>
+                    <p id="result-message" class="text-2xl font-medium text-[#3D352E]"></p>
+                </div>
+
+                <div>
+                    <h2 class="text-xl font-bold text-[#3D352E] mb-4">Our Recommendations</h2>
+                    <ul id="result-recommendations" class="space-y-3 list-disc list-inside text-gray-700">
+                        <!-- Recommendations injected here -->
+                    </ul>
+                </div>
+                
+                <div class="text-center mt-10">
+                    <button type="button" onclick="startOver()" class="px-8 py-3 bg-[#a56d56] text-white font-bold rounded-lg shadow-md hover:bg-[#945e4a] transition-all">Start New Assessment</button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- NEW Page 5: Admin Panel -->
+        <section id="page-admin" class="page">
+            <div class="bg-white p-8 md:p-12 rounded-2xl shadow-lg transition-all">
+                <h1 class="text-3xl font-bold text-[#a56d56] mb-2">Admin Panel</h1>
+                <p class="text-lg text-gray-600 mb-6">Manage app data. Submissions are saved to your local browser storage.</p>
+                
+                <div id="admin-error" class="text-red-600 font-medium mb-4"></div>
+                
+                <!-- User Submissions -->
+                <div class_="mt-10">
+                    <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+                        <h2 class="text-2xl font-bold text-[#3D352E]">User Submissions</h2>
+                        <button type="button" onclick="downloadSubmissions()" class="w-full sm:w-auto px-6 py-2 bg-green-600 text-white font-bold rounded-lg shadow-sm hover:bg-green-700 transition-all">Download as Excel (.csv)</button>
+                    </div>
+                    <div class="w-full max-h-[400px] overflow-y-auto border border-gray-200 rounded-lg shadow-sm">
+                        <table class="w-full min-w-[700px] text-left text-sm">
+                            <thead class="bg-gray-50 border-b border-gray-200 sticky top-0">
+                                <tr>
+                                    <th class="p-3 font-medium text-gray-600">Date</th>
+                                    <th class="p-3 font-medium text-gray-600">Name</th>
+                                    <th class="p-3 font-medium text-gray-600">Email</th>
+                                    <th class="p-3 font-medium text-gray-600">Company</th>
+                                    <th class="p-3 font-medium text-gray-600">Type</th>
+                                    <th class="p-3 font-medium text-gray-600">Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="submissions-table-body" class="divide-y divide-gray-200">
+                                <!-- Data will be injected here -->
+                            </tbody>
+                        </table>
+                        <p id="no-submissions" class="text-center text-gray-500 py-10 hidden">No submissions recorded yet.</p>
+                    </div>
+                </div>
+
+                <!-- Settings Editors -->
+                <div class="space-y-6 mt-10 border-t pt-6">
+                    <h2 class="text-2xl font-bold text-[#3D352E]">Content Editor</h2>
+                    <div>
+                        <label for="admin-questions-json" class="block text-sm font-medium text-gray-700 mb-1">Questions (JSON)</label>
+                        <textarea id="admin-questions-json" rows="10" class="w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#a56d56] font-mono text-sm"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label for="admin-recs-json" class="block text-sm font-medium text-gray-700 mb-1">Recommendations (JSON)</label>
+                        <textarea id="admin-recs-json" rows="10" class="w-full p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-[#a56d56] font-mono text-sm"></textarea>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4 pt-6 mt-6 border-t">
+                    <button type="button" onclick="showPage('page-home')" class="text-gray-600 hover:text-gray-900 transition-all order-3 sm:order-1">← Back to Home</button>
+                    <div class="flex gap-4 order-2 sm:order-2">
+                        <button type="button" onclick="resetAdminSettings()" class="px-6 py-2 bg-gray-200 text-gray-800 font-bold rounded-lg shadow-sm hover:bg-gray-300 transition-all">Reset Content</button>
+                        <button type="button" onclick="saveAdminSettings()" class="px-8 py-2 bg-[#a56d56] text-white font-bold rounded-lg shadow-md hover:bg-[#945e4a] transition-all">Save Content</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Error Modal -->
+        <div id="error-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+            <div class="bg-white p-8 rounded-2xl shadow-lg max-w-sm w-full">
+                <h2 class="text-2xl font-bold text-[#a56d56] mb-4">Incomplete</h2>
+                <p id="error-message" class="text-gray-700 mb-6">Please answer all questions before submitting.</p>
+                <button onclick="closeModal()" class="w-full px-6 py-2 bg-[#a56d56] text-white font-bold rounded-lg shadow-md hover:bg-[#945e4a] transition-all">
+                    OK
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const appState = {
+            currentPage: 'page-home',
+            userType: '',
+            userInfo: {},
+            answers: {},
+            score: 0,
+            db: null,
+            allSubmissions: [],
+        };
+
+        const SCORING_OPTIONS = [
+            { text: 'Strongly Agree', value: 10 },
+            { text: 'Agree', value: 8 },
+            { text: 'Neutral', value: 5 },
+            { text: 'Disagree', value: 3 },
+            { text: 'Strongly Disagree', value: 1 }
+        ];
+
+        const DB_DEFAULT = {
+            questions: {
+                startup: [
+                    "We have a clear and validated unique value proposition.",
+                    "Our customer acquisition strategy is well-defined and scalable.",
+                    "We are managing our cash flow (burn rate) effectively.",
+                    "Our team has all the core skills needed for this stage.",
+                    "We have a clear roadmap for product development for the next 6 months."
+                ],
+                loss_making: [
+                    "We have accurately identified the primary reasons for our losses.",
+                    "We have a realistic plan to reach profitability.",
+                    "Our pricing strategy is aligned with our costs and market value.",
+                    "We are actively reducing non-essential operational costs.",
+                    "We have enough cash runway to implement our turnaround plan."
+                ],
+                low_profit: [
+                    "We consistently analyze our profit margins on all products/services.",
+                    "We have identified clear opportunities for upselling or cross-selling.",
+                    "Our operational processes are optimized for maximum efficiency.",
+                    "We are investing in marketing strategies with a proven ROI.",
+                    "We are exploring new revenue streams or markets."
+                ],
+                high_profit: [
+                    "We have a strong, defensible competitive advantage (moat).",
+                    "We are effectively reinvesting profits into sustainable growth.",
+                    "Our systems and processes are scalable to handle 2x growth.",
+                    "We are actively mitigating key risks to our business.",
+                    "Our company culture is strong and supports our long-term vision."
+                ]
+            },
+            recommendations: {
+                low: [
+                    "**Immediate Review:** Your score indicates critical areas need urgent attention. Start by re-evaluating your core business model and cash flow.",
+                    "**Focus on Fundamentals:** Go back to basics. Talk to your customers to understand their needs and why your current offering might not be meeting them.",
+                    "**Cost-Cutting:** Perform a deep audit of all expenses. Cut non-essential spending immediately to preserve cash.",
+                    "**Seek Mentorship:** Find an experienced advisor or mentor who has faced similar challenges. Their outside perspective can be invaluable."
+                ],
+                medium: [
+                    "**Solid Foundation:** You have some good elements in place, but there are clear gaps. Focus on optimizing what's working and fixing what isn't.",
+                    "**Identify Bottlenecks:** Analyze your processes from customer acquisition to delivery. Where are the biggest inefficiencies or drop-off points?",
+                    "**Refine Strategy:** Your current strategy is getting mixed results. Dedicate time to strategic planning and focus on 2-3 key priorities for the next quarter.",
+                    "**Team Alignment:** Ensure your entire team understands the company's goals and how their role contributes to achieving them."
+                ],
+                high: [
+                    "**Excellent Work:** You are on the right track and have a strong grasp of your business. The focus now is on optimization and sustainable growth.",
+                    "**Scale Strategically:** Look for opportunities to scale, but do so carefully. Ensure your systems, team, and culture can support the growth.",
+                    "**Innovate:** Don't become complacent. Continue to innovate your products, services, and processes to maintain your competitive edge.",
+                    "**Delegate & Empower:** As you grow, build systems that allow you to delegate effectively. Empower your team to take ownership."
+                ]
+            }
+        };
+
+        function loadDatabase() {
+            try {
+                const storedDB = localStorage.getItem('adminDB');
+                if (storedDB) {
+                    appState.db = JSON.parse(storedDB);
+                } else {
+                    appState.db = JSON.parse(JSON.stringify(DB_DEFAULT));
+                }
+            } catch (e) {
+                console.error("Failed to load DB from localStorage, resetting to default:", e);
+                appState.db = JSON.parse(JSON.stringify(DB_DEFAULT));
+            }
+        }
+
+        function loadSubmissions() {
+             try {
+                const storedSubmissions = localStorage.getItem('userDataSubmissions');
+                if (storedSubmissions) {
+                    appState.allSubmissions = JSON.parse(storedSubmissions);
+                } else {
+                    appState.allSubmissions = [];
+                }
+            } catch (e) {
+                console.error("Failed to load submissions, initializing empty array:", e);
+                appState.allSubmissions = [];
+            }
+        }
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+            appState.currentPage = pageId;
+            window.scrollTo(0, 0);
+        }
+
+        function selectUserType(type) {
+            appState.userType = type;
+            showPage('page-user-info');
+        }
+
+        function generateQuestions() {
+            const questions = appState.db.questions[appState.userType];
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+            
+            questions.forEach((q, qIndex) => {
+                const qId = `q${qIndex}`;
+                let optionsHtml = SCORING_OPTIONS.map((opt, oIndex) => `
+                    <div class="relative">
+                        <input type="radio" id="${qId}-opt${oIndex}" name="${qId}" value="${opt.value}" class="opacity-0 fixed w-0 h-0 peer">
+                        <label for="${qId}-opt${oIndex}" class="radio-label block w-full p-4 border border-gray-300 rounded-lg cursor-pointer text-gray-700">
+                            ${opt.text}
+                        </label>
+                    </div>
+                `).join('');
+
+                container.innerHTML += `
+                    <div class="question-block" data-question-index="${qIndex}">
+                        <p class="text-lg font-medium text-[#3D352E] mb-5">${qIndex + 1}. ${q}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            ${optionsHtml}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        
+        document.getElementById('user-info-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            appState.userInfo = {
+                name: document.getElementById('user-name').value,
+                email: document.getElementById('user-email').value,
+                company: document.getElementById('company-name').value || 'N/A',
+            };
+            generateQuestions();
+            showPage('page-questions');
+        });
+
+        document.getElementById('questions-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const answers = {};
+            let score = 0;
+            let complete = true;
+            const totalQuestions = appState.db.questions[appState.userType].length;
+
+            for(let i = 0; i < totalQuestions; i++) {
+                const answer = formData.get(`q${i}`);
+                if (!answer) {
+                    complete = false;
+                    break;
+                }
+                answers[`q${i}`] = parseInt(answer, 10);
+                score += parseInt(answer, 10);
+            }
+            
+            if (!complete) {
+                showModal("Please answer all 5 questions before submitting.");
+                return;
+            }
+
+            appState.answers = answers;
+            appState.score = score;
+            
+            const resultsData = populateResults();
+            
+            const submission = {
+                id: new Date().toISOString(),
+                name: appState.userInfo.name,
+                email: appState.userInfo.email,
+                company: appState.userInfo.company,
+                userType: appState.userType,
+                score: appState.score,
+                message: resultsData.message
+            };
+        
+            appState.allSubmissions.push(submission);
+            try {
+                localStorage.setItem('userDataSubmissions', JSON.stringify(appState.allSubmissions));
+            } catch (e) { 
+                console.error("Failed to save submission to localStorage:", e);
+                showModal("Error: Could not save submission. Local storage might be full.");
+            }
+
+            showPage('page-results');
+        });
+
+        function populateResults() {
+            document.getElementById('result-user-name').textContent = appState.userInfo.name;
+            document.getElementById('result-user-email').textContent = appState.userInfo.email;
+            document.getElementById('result-company-name').textContent = appState.userInfo.company;
+            document.getElementById('result-user-type').textContent = appState.userType.replace('_', '-');
+            
+            const score = appState.score;
+            document.getElementById('result-score').textContent = score;
+
+            let message = '';
+            let recommendations = [];
+            let scoreColor = '';
+
+            if (score <= 16) {
+                message = "Critical Action Required";
+                recommendations = appState.db.recommendations.low;
+                scoreColor = 'text-[#D9534F]'; 
+            } else if (score <= 34) {
+                message = "Needs Improvement";
+                recommendations = appState.db.recommendations.medium;
+                scoreColor = 'text-[#F0AD4E]';
+            } else {
+                message = "Strong Foundation";
+                recommendations = appState.db.recommendations.high;
+                scoreColor = 'text-[#5CB85C]';
+            }
+
+            document.getElementById('result-score').className = scoreColor;
+            document.getElementById('result-score-circle').className = `w-40 h-40 rounded-full flex items-center justify-center text-5xl font-bold mx-auto mb-4 border-8 ${scoreColor.replace('text-', 'border-').replace(']', ']/30')}`;
+
+
+            document.getElementById('result-message').textContent = message;
+            
+            const recList = document.getElementById('result-recommendations');
+            recList.innerHTML = '';
+            recommendations.forEach(rec => {
+                recList.innerHTML += `<li class="pb-2">${rec.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</li>`;
+            });
+
+            return { message: message };
+        }
+
+        function startOver() {
+            appState.userType = '';
+            appState.userInfo = {};
+            appState.answers = {};
+            appState.score = 0;
+            document.getElementById('user-info-form').reset();
+            document.getElementById('questions-form').reset();
+            showPage('page-home');
+        }
+        
+        function showModal(message) {
+            document.getElementById('error-message').textContent = message;
+            document.getElementById('error-modal').classList.remove('hidden');
+        }
+        
+        function closeModal() {
+            document.getElementById('error-modal').classList.add('hidden');
+        }
+
+        function populateAdminTable() {
+            const tableBody = document.getElementById('submissions-table-body');
+            const noSubmissionsEl = document.getElementById('no-submissions');
+            tableBody.innerHTML = '';
+            
+            if (appState.allSubmissions.length === 0) {
+                noSubmissionsEl.classList.remove('hidden');
+                tableBody.parentElement.classList.add('hidden');
+            } else {
+                noSubmissionsEl.classList.add('hidden');
+                tableBody.parentElement.classList.remove('hidden');
+                
+                const reversedSubmissions = [...appState.allSubmissions].reverse();
+                
+                reversedSubmissions.forEach(sub => {
+                    const date = new Date(sub.id).toLocaleString();
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-gray-50';
+                    tr.innerHTML = `
+                        <td class="p-3 text-gray-700 whitespace-nowrap">${date}</td>
+                        <td class="p-3 text-gray-900 font-medium">${sub.name}</td>
+                        <td class="p-3 text-gray-700">${sub.email}</td>
+                        <td class="p-3 text-gray-700">${sub.company}</td>
+                        <td class="p-3 text-gray-700 capitalize">${sub.userType.replace('_', '-')}</td>
+                        <td class="p-3 text-gray-900 font-medium">${sub.score} / 50</td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            }
+        }
+
+        function downloadSubmissions() {
+            if (appState.allSubmissions.length === 0) {
+                showModal("There are no submissions to download.");
+                return;
+            }
+
+            const sanitizeForCSV = (str) => {
+                if (str === undefined || str === null) str = '';
+                let s = String(str).replace(/"/g, '""');
+                if (s.includes(',')) s = `"${s}"`;
+                return s;
+            };
+
+            const headers = ["Timestamp", "Name", "Email", "Company", "Business Type", "Score", "Result Message"];
+            let csvContent = headers.join(",") + "\n";
+            
+            appState.allSubmissions.forEach(sub => {
+                const row = [
+                    sub.id,
+                    sub.name,
+                    sub.email,
+                    sub.company,
+                    sub.userType,
+                    sub.score,
+                    sub.message
+                ].map(sanitizeForCSV).join(",");
+                csvContent += row + "\n";
+            });
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", "business_submissions.csv");
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function showAdminPage() {
+            document.getElementById('admin-questions-json').value = JSON.stringify(appState.db.questions, null, 2);
+            document.getElementById('admin-recs-json').value = JSON.stringify(appState.db.recommendations, null, 2);
+            document.getElementById('admin-error').textContent = '';
+            populateAdminTable();
+            showPage('page-admin');
+        }
+
+        function saveAdminSettings() {
+            const questionsText = document.getElementById('admin-questions-json').value;
+            const recsText = document.getElementById('admin-recs-json').value;
+            try {
+                const newQuestions = JSON.parse(questionsText);
+                const newRecs = JSON.parse(recsText);
+                
+                appState.db.questions = newQuestions;
+                appState.db.recommendations = newRecs;
+                
+                localStorage.setItem('adminDB', JSON.stringify(appState.db));
+                
+                document.getElementById('admin-error').textContent = '';
+                showModal("Content saved successfully!");
+                document.getElementById('error-modal').querySelector('h2').textContent = 'Success';
+            } catch (e) {
+                console.error("Failed to parse admin JSON:", e);
+                document.getElementById('admin-error').textContent = 'Error: Invalid JSON format. Changes were not saved.';
+            }
+        }
+
+        function resetAdminSettings() {
+            if (confirm("Are you sure you want to reset all questions and recommendations to their defaults? This will not affect saved user submissions.")) {
+                localStorage.removeItem('adminDB');
+                appState.db = JSON.parse(JSON.stringify(DB_DEFAULT));
+                showAdminPage();
+            }
+        }
+
+        window.onload = () => {
+            loadDatabase();
+            loadSubmissions();
+            showPage('page-home');
+        };
+    </script>
+</body>
+</html>
